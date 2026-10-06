@@ -42,6 +42,30 @@ pub struct CommandPlan {
     /// Generic fd operations, applied left-to-right after legacy fields.
     pub redirections: Vec<OrderedRedirection>,
     pub background: bool,
+    /// Indices into `args` written with unquoted glob characters. They are
+    /// expanded against the working directory right before the command runs,
+    /// so an earlier `cd` in the same line is honored.
+    pub glob_args: Vec<usize>,
+}
+
+impl CommandPlan {
+    /// Replaces each marked argument with its sorted matches (or leaves it as
+    /// written when nothing matches) and clears the marks.
+    pub fn expand_globs(&mut self, cwd: &std::path::Path) {
+        if self.glob_args.is_empty() {
+            return;
+        }
+        let marked = std::mem::take(&mut self.glob_args);
+        let mut expanded = Vec::with_capacity(self.args.len());
+        for (index, arg) in std::mem::take(&mut self.args).into_iter().enumerate() {
+            if marked.contains(&index) {
+                expanded.extend(crate::glob::expand(&arg, cwd));
+            } else {
+                expanded.push(arg);
+            }
+        }
+        self.args = expanded;
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -204,6 +228,7 @@ mod tests {
             stderr: None,
             redirections: vec![],
             background: false,
+            glob_args: vec![],
         }
     }
 
@@ -260,6 +285,7 @@ mod tests {
             stderr: None,
             redirections: vec![],
             background: false,
+            glob_args: vec![],
         };
         assert_eq!(cmd.program, "cargo");
         assert_eq!(cmd.args, vec!["build", "--release"]);
@@ -278,6 +304,7 @@ mod tests {
             stderr: None,
             redirections: vec![],
             background: false,
+            glob_args: Vec::new(),
         };
         assert_eq!(cmd.clone(), cmd);
     }
@@ -294,6 +321,7 @@ mod tests {
             stderr: None,
             redirections: vec![],
             background: false,
+            glob_args: Vec::new(),
         };
         assert!(cmd.args.is_empty());
         assert!(cmd.env.is_empty());

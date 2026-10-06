@@ -4,6 +4,7 @@
 //! docs/superpowers/specs/2026-09-15-spar-command-crate-design.md
 //! (workspace-level `docs/superpowers/`, not part of this repo).
 
+pub mod glob;
 pub mod plan;
 
 pub use plan::*;
