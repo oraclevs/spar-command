@@ -126,9 +126,7 @@ fn matches(pattern: &[char], text: &[char]) -> bool {
         '*' => (0..=text.len()).any(|skip| matches(rest, &text[skip..])),
         '?' => !text.is_empty() && matches(rest, &text[1..]),
         '\\' => match rest.split_first() {
-            Some((escaped, rest)) => {
-                text.first() == Some(escaped) && matches(rest, &text[1..])
-            }
+            Some((escaped, rest)) => text.first() == Some(escaped) && matches(rest, &text[1..]),
             None => text.first() == Some(&'\\') && text.len() == 1,
         },
         '[' => match class(rest) {
@@ -203,7 +201,14 @@ mod tests {
         ));
         fs::create_dir_all(&root).unwrap();
         let dir = TempDir(root);
-        for file in ["a.rs", "b.rs", "c.txt", ".hidden.rs", "src/x.rs", "src/y.txt"] {
+        for file in [
+            "a.rs",
+            "b.rs",
+            "c.txt",
+            ".hidden.rs",
+            "src/x.rs",
+            "src/y.txt",
+        ] {
             let path = dir.path().join(file);
             fs::create_dir_all(path.parent().unwrap()).unwrap();
             fs::write(path, "").unwrap();
@@ -238,7 +243,10 @@ mod tests {
     fn absolute_patterns_stay_absolute() {
         let dir = fixture();
         let pattern = format!("{}/*.txt", dir.path().display());
-        assert_eq!(expand(&pattern, Path::new("/")), [format!("{}/c.txt", dir.path().display())]);
+        assert_eq!(
+            expand(&pattern, Path::new("/")),
+            [format!("{}/c.txt", dir.path().display())]
+        );
     }
 
     #[test]
