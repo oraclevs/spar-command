@@ -74,6 +74,8 @@ pub struct PipelinePlan {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+// Preserve the public plan shape; boxing Command would change every consumer.
+#[allow(clippy::large_enum_variant)]
 pub enum Step {
     Command(CommandPlan),
     Pipeline(PipelinePlan),
